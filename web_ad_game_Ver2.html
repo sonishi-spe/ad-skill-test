@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web広告計算＆PCスキルテスト（ランダム10問出題）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        .option-button { transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, transform 0.1s ease, box-shadow 0.2s ease-in-out; }
+        .option-button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
+        .option-button.selected-correct { background-color: #10B981; border-color: #059669; color: white; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+        .option-button.selected-incorrect { background-color: #EF4444; border-color: #DC2626; color: white; box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+        .option-button.correct-answer-highlight { border-color: #10B981; box-shadow: 0 0 0 3px #10B981; }
+        .option-button.disabled { opacity: 0.7; cursor: not-allowed; }
+        .calculator-button { transition: background-color 0.1s ease-in-out, box-shadow 0.1s ease-in-out; min-height: 50px; }
+        .calculator-button:active { transform: scale(0.95); }
+        .calculator-button.selected-operator { box-shadow: inset 0 0 0 3px #fbbf24; background-color: #0ea5e9; }
+        .calculator-display { min-height: 60px; font-size: 1.75rem; text-align: right; padding: 0.75rem; border-radius: 0.375rem; margin-bottom: 0.75rem; overflow-x: auto; background-color: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db; width: 100%; }
+        .feedback-animation { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-2xl">
+        <h1 id="main-title" class="text-3xl sm:text-4xl font-bold text-center text-sky-600 mb-8">Web広告計算＆PCスキルテスト</h1>
+
+        <div id="start-screen" class="text-center">
+            <p class="mb-8 text-lg text-slate-700">広告指標の計算と、実務で必須のPCショートカット問題がランダムで10問出題されます！<br>サクッと実務力を鍛えましょう。</p>
+            <button id="start-button" class="bg-sky-500 hover:bg-sky-600 text-white font-semibold py-3 px-10 rounded-lg text-xl shadow-lg hover:shadow-sky-500/40 transition-all duration-300 transform hover:scale-105">
+                ゲーム開始
+            </button>
+        </div>
+        
+        <div id="game-content" class="hidden">
+            <div id="question-area" class="w-full">
+                <div id="question-screen">
+                    <div class="mb-6 text-sm text-slate-500">
+                        <span id="question-counter"></span> / <span id="total-questions">10</span>問
+                        <div class="w-full bg-slate-200 rounded-full h-3 mt-1">
+                            <div id="progress-bar" class="bg-sky-500 h-3 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <h2 id="question-title" class="text-2xl sm:text-3xl font-semibold mb-4 text-sky-700"></h2>
+                    <p id="question-text" class="mb-6 text-slate-700 whitespace-pre-line leading-relaxed text-lg"></p>
+
+                    <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6"></div>
+                    <div id="feedback-area" class="mt-6 p-4 rounded-lg text-md feedback-animation"></div>
+
+                    <button id="next-question" class="hidden w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-emerald-500/40 transition-all duration-300 transform hover:scale-105 mt-6 mb-8">
+                        次の問題へ
+                    </button>
+
+                    <div id="calculator-section" class="my-8 p-6 border border-slate-200 rounded-lg bg-slate-50 shadow-xl">
+                        <h3 class="text-lg font-semibold text-sky-600 mb-4 text-center">計算機（ショートカット問題の時は不要です）</h3>
+                        <input type="text" id="calc-display" class="calculator-display" value="0" readonly />
+                        <div class="grid grid-cols-4 gap-3 mt-4">
+                            <button data-action="clear" class="calculator-button col-span-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-md shadow-md">AC</button>
+                            <button data-action="delete" class="calculator-button bg-slate-400 hover:bg-slate-500 text-white font-semibold rounded-md shadow-md">DEL</button>
+                            <button data-operator="/" class="calculator-button bg-sky-500 hover:bg-sky-600 text-white font-semibold rounded-md operator-btn shadow-md">÷</button>
+                            <button data-number="7" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">7</button>
+                            <button data-number="8" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">8</button>
+                            <button data-number="9" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">9</button>
+                            <button data-operator="*" class="calculator-button bg-sky-500 hover:bg-sky-600 text-white font-semibold rounded-md operator-btn shadow-md">×</button>
+                            <button data-number="4" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">4</button>
+                            <button data-number="5" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">5</button>
+                            <button data-number="6" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">6</button>
+                            <button data-operator="-" class="calculator-button bg-sky-500 hover:bg-sky-600 text-white font-semibold rounded-md operator-btn shadow-md">-</button>
+                            <button data-number="1" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">1</button>
+                            <button data-number="2" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">2</button>
+                            <button data-number="3" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">3</button>
+                            <button data-operator="+" class="calculator-button bg-sky-500 hover:bg-sky-600 text-white font-semibold rounded-md operator-btn shadow-md">+</button>
+                            <button data-number="0" class="calculator-button col-span-2 bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">0</button>
+                            <button data-action="decimal" class="calculator-button bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold rounded-md shadow-md">.</button>
+                            <button data-action="calculate" class="calculator-button bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-md shadow-md">=</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold text-emerald-500 mb-6">ゲーム終了！</h2>
+            <p class="text-2xl mb-4">あなたのスコア: <span id="score" class="font-bold text-sky-500">0</span> / <span id="final-total">10</span></p>
+            <p id="score-message" class="mb-8 text-xl text-slate-600"></p>
+            <div id="results-summary" class="text-left mb-8 max-h-72 overflow-y-auto p-4 border border-slate-200 rounded-lg bg-slate-50"></div>
+            <button id="restart-button" class="bg-sky-500 hover:bg-sky-600 text-white font-semibold py-3 px-10 rounded-lg text-xl shadow-lg hover:shadow-sky-500/40 transition-all duration-300 transform hover:scale-105">
+                もう一度挑戦する
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const allQuestionsPool = [
+            // --- PCショートカット ---
+            { type: "text", title: "PCショートカット", text: "「コピー」を行うショートカットキーはどれ？", answer: "Ctrl + C", options: ["Ctrl + C", "Ctrl + V", "Ctrl + X", "Ctrl + S"] },
+            { type: "text", title: "PCショートカット", text: "「貼り付け（ペースト）」を行うショートカットキーはどれ？", answer: "Ctrl + V", options: ["Ctrl + P", "Ctrl + V", "Ctrl + B", "Ctrl + Y"] },
+            { type: "text", title: "PCショートカット", text: "「切り取り（カット）」を行うショートカットキーはどれ？", answer: "Ctrl + X", options: ["Ctrl + C", "Ctrl + K", "Ctrl + X", "Ctrl + D"] },
+            { type: "text", title: "PCショートカット", text: "「上書き保存」を行うショートカットキーはどれ？", answer: "Ctrl + S", options: ["Ctrl + S", "Ctrl + O", "Ctrl + P", "Ctrl + W"] },
+            { type: "text", title: "PCショートカット", text: "「すべて選択」を行うショートカットキーはどれ？", answer: "Ctrl + A", options: ["Ctrl + E", "Ctrl + A", "Ctrl + L", "Ctrl + U"] },
+            { type: "text", title: "PCショートカット", text: "「元に戻す」ショートカットキーはどれ？", answer: "Ctrl + Z", options: ["Ctrl + R", "Ctrl + Y", "Ctrl + Z", "Ctrl + B"] },
+            { type: "text", title: "PCショートカット", text: "「やり直し（元に戻した操作を取り消す）」はどれ？", answer: "Ctrl + Y", options: ["Ctrl + Y", "Ctrl + U", "Ctrl + Z", "Ctrl + Shift + R"] },
+            { type: "text", title: "PCショートカット", text: "「ページ内の文字検索」を行うショートカットキーはどれ？", answer: "Ctrl + F", options: ["Ctrl + S", "Ctrl + F", "Ctrl + H", "Ctrl + G"] },
+            { type: "text", title: "PCショートカット", text: "複数のウィンドウを素早く切り替えるのはどれ？", answer: "Alt + Tab", options: ["Ctrl + Tab", "Alt + Tab", "Windows + Tab", "Shift + Tab"] },
+            { type: "text", title: "PCショートカット", text: "ブラウザで「開いているタブを閉じる」のはどれ？", answer: "Ctrl + W", options: ["Ctrl + Q", "Ctrl + C", "Ctrl + W", "Ctrl + D"] },
+            { type: "text", title: "PCショートカット", text: "ブラウザで「閉じてしまったタブを復活させる」のはどれ？", answer: "Ctrl + Shift + T", options: ["Ctrl + R", "Ctrl + Shift + R", "Ctrl + Shift + T", "Ctrl + Z"] },
+            { type: "text", title: "PCショートカット", text: "画面を「更新（リロード）」するファンクションキーはどれ？", answer: "F5", options: ["F2", "F5", "F7", "F12"] },
+            { type: "text", title: "PCショートカット", text: "ファイルやフォルダの「名前を変更する」のはどれ？", answer: "F2", options: ["F2", "F4", "F5", "F10"] },
+            { type: "text", title: "PCショートカット", text: "「クリップボードの履歴」を呼び出すのはどれ？", answer: "Windows + V", options: ["Ctrl + V", "Alt + V", "Windows + V", "Ctrl + Shift + V"] },
+            { type: "text", title: "PCショートカット", text: "デスクトップ画面を一瞬で表示する（全ウィンドウ最小化）のはどれ？", answer: "Windows + D", options: ["Windows + M", "Windows + D", "Alt + D", "Ctrl + D"] },
+
+            // --- 広告指標計算 ---
+            { type: "calculation", title: "CPCの計算", text: "広告費用が10,000円、クリック数が200回の場合、CPCは何円？", answer: 50, unit: "円", options: ["25円", "50円", "100円", "200円"] },
+            { type: "calculation", title: "CPCの計算", text: "広告費用が240,000円、クリック数が3,000回の場合、CPCは何円？", answer: 80, unit: "円", options: ["60円", "80円", "120円", "240円"] },
+            { type: "calculation", title: "CTRの計算", text: "表示回数が5,000回、クリック数が100回の場合、CTRは何%？", answer: 2, unit: "%", options: ["0.5%", "1%", "2%", "5%"] },
+            { type: "calculation", title: "CTRの計算", text: "表示回数が20,000回、クリック数が500回の場合、CTRは何%？", answer: 2.5, unit: "%", options: ["1.5%", "2.0%", "2.5%", "5.0%"] },
+            { type: "calculation", title: "CVRの計算", text: "クリック数が50回、CV数が5件の場合、CVRは何%？", answer: 10, unit: "%", options: ["2%", "5%", "10%", "20%"] },
+            { type: "calculation", title: "CVRの計算", text: "クリック数が1,200回、CV数が24件の場合、CVRは何%？", answer: 2, unit: "%", options: ["1%", "2%", "4%", "5%"] },
+            { type: "calculation", title: "CPAの計算", text: "広告費用が20,000円、CV数が4件の場合、CPAは何円？", answer: 5000, unit: "円", options: ["2,500円", "4,000円", "5,000円", "8,000円"] },
+            { type: "calculation", title: "CPAの計算", text: "広告費用が450,000円、CV数が30件の場合、CPAは何円？", answer: 15000, unit: "円", options: ["10,000円", "12,000円", "15,000円", "20,000円"] },
+            { type: "calculation", title: "ROASの計算", text: "広告経由の売上が100,000円、広告費用が20,000円の場合、ROASは何%？", answer: 500, unit: "%", options: ["200%", "250%", "500%", "1000%"] },
+            { type: "calculation", title: "ROASの計算", text: "広告経由の売上が2,000,000円、広告費用が400,000円の場合、ROASは何%？", answer: 500, unit: "%", options: ["200%", "300%", "400%", "500%"] },
+            { type: "calculation", title: "CPAの計算 (CPCとCVR)", text: "CPCが80円、CVRが5%の場合、CPAは何円？\n(ヒント: CPA = CPC ÷ CVR)", answer: 1600, unit: "円", options: ["400円", "800円", "1600円", "3200円"] },
+            { type: "calculation", title: "CPMの計算", text: "広告費用が100,000円、表示回数が200,000回の場合、CPM（1000回表示単価）は何円？", answer: 500, unit: "円", options: ["200円", "500円", "1000円", "2000円"] },
+            { type: "calculation", title: "インプレッション数の計算", text: "広告費用が50,000円、CPMが1,000円の場合、表示回数は何回？", answer: 50000, unit: "回", options: ["5,000回", "10,000回", "50,000回", "500,000回"] },
+            { type: "calculation", title: "逆算：クリック数の計算", text: "インプレッション数が100,000回、CTRが1.5%の場合、クリック数は何回？", answer: 1500, unit: "回", options: ["150回", "1,500回", "15,000回", "1,000回"] },
+            { type: "calculation", title: "実践: サロン予約のCPA", text: "美容サロンが費用150,000円で広告配信。予約30件獲得。CPAは？", answer: 5000, unit: "円", options: ["3,000円", "5,000円", "10,000円", "15,000円"] }
+        ];
+
+        let shuffledQuestions = []; 
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = []; 
+        const QUESTIONS_PER_PLAY = 10; 
+
+        const startScreen = document.getElementById('start-screen');
+        const gameContent = document.getElementById('game-content'); 
+        const questionScreen = document.getElementById('question-screen'); 
+        const resultScreen = document.getElementById('result-screen');
+        
+        const mainTitle = document.getElementById('main-title');
+        const startButton = document.getElementById('start-button');
+        const questionCounter = document.getElementById('question-counter');
+        const totalQuestionsElements = document.querySelectorAll('#total-questions, #final-total');
+        const progressBar = document.getElementById('progress-bar');
+        const questionTitleElement = document.getElementById('question-title');
+        const questionTextElement = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackArea = document.getElementById('feedback-area');
+        const nextQuestionButton = document.getElementById('next-question');
+        
+        const scoreElement = document.getElementById('score');
+        const scoreMessageElement = document.getElementById('score-message');
+        const resultsSummaryElement = document.getElementById('results-summary');
+        const restartButton = document.getElementById('restart-button');
+
+        const calculatorDisplay = document.getElementById('calc-display'); 
+        const calculatorButtons = document.querySelectorAll('#calculator-section button');
+        let calculatorState = { displayValue: '0', firstOperand: null, waitingForSecondOperand: false, operator: null, selectedOperatorElement: null };
+
+        const sounds = {
+            start: new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.01, release: 0.2 } }).toDestination(),
+            click: new Tone.Synth({ oscillator: { type: "triangle" }, volume: -15, envelope: { attack: 0.005, decay: 0.05, sustain: 0, release: 0.1 } }).toDestination(),
+            correct: new Tone.Synth({ oscillator: { type: "pulse", width: 0.2 }, envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.1 } }).toDestination(),
+            incorrect: new Tone.Synth({ oscillator: { type: "sawtooth" }, envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.1 } }).toDestination(),
+            next: new Tone.Synth({ oscillator: { type: "square" }, volume: -10, envelope: { attack: 0.01, decay: 0.1, sustain: 0.05, release: 0.1 } }).toDestination(),
+            finish: new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.05, decay: 0.5, sustain: 0.1, release: 0.5 } }).toDestination()
+        };
+        
+        startButton.addEventListener('click', startGame);
+        nextQuestionButton.addEventListener('click', loadNextQuestion);
+        restartButton.addEventListener('click', startGame);
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startGame() {
+            Tone.start(); 
+            sounds.start.triggerAttackRelease("C4", "0.5s", Tone.now());
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = [];
+
+            shuffledQuestions = [...allQuestionsPool];
+            shuffleArray(shuffledQuestions);
+            shuffledQuestions = shuffledQuestions.slice(0, QUESTIONS_PER_PLAY);
+
+            totalQuestionsElements.forEach(el => el.textContent = QUESTIONS_PER_PLAY);
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameContent.classList.remove('hidden'); 
+            questionScreen.classList.remove('hidden'); 
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            resetCalculator(); 
+            updateCalculatorDisplay();   
+
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            questionCounter.textContent = `${currentQuestionIndex + 1}`;
+            progressBar.style.width = `${((currentQuestionIndex + 1) / QUESTIONS_PER_PLAY) * 100}%`;
+            
+            questionTitleElement.textContent = currentQuestion.title;
+            questionTextElement.textContent = currentQuestion.text;
+
+            const shuffledOptions = [...currentQuestion.options];
+            shuffleArray(shuffledOptions);
+
+            optionsContainer.innerHTML = ''; 
+            shuffledOptions.forEach(optionText => {
+                const button = document.createElement('button');
+                button.className = 'option-button w-full p-4 border border-slate-300 rounded-lg shadow-sm hover:bg-slate-100 text-slate-700 text-left sm:text-center bg-white';
+                button.dataset.originalOptionText = optionText; 
+                
+                // 表示用のフォーマット（数字ならカンマをつけるなど）
+                if (currentQuestion.type === "calculation") {
+                    const match = optionText.match(/(-?\d[\d,.]*)/);
+                    if (match) {
+                        const numberPart = parseFloat(match[1].replace(/,/g, ''));
+                        const unitPart = optionText.substring(match[0].length);
+                        if (!isNaN(numberPart)) {
+                            button.textContent = numberPart % 1 !== 0 ? numberPart.toLocaleString('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 10 }) + unitPart.trim() : numberPart.toLocaleString('ja-JP') + unitPart.trim();
+                        } else {
+                            button.textContent = optionText; 
+                        }
+                    } else {
+                        button.textContent = optionText; 
+                    }
+                } else {
+                    button.textContent = optionText; // テキスト問題用
+                }
+
+                button.addEventListener('click', () => {
+                    Tone.start(); sounds.click.triggerAttackRelease("A4", "8n");
+                    handleOptionClick(optionText, button)
+                });
+                optionsContainer.appendChild(button);
+            });
+            
+            feedbackArea.innerHTML = '';
+            feedbackArea.className = 'mt-6 p-4 rounded-lg text-md feedback-animation'; 
+            nextQuestionButton.classList.add('hidden');
+        }
+
+        function handleOptionClick(selectedOptionTextOriginal, clickedButton) { 
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            let isCorrect = false;
+
+            // タイプに応じた正誤判定
+            if (currentQuestion.type === "calculation") {
+                const selectedValueToCompare = parseFloat(selectedOptionTextOriginal.replace(/[^0-9.-]+/g,""));
+                isCorrect = Math.abs(selectedValueToCompare - currentQuestion.answer) < 0.001;
+            } else {
+                // テキスト問題（PCショートカット等）の判定
+                isCorrect = (selectedOptionTextOriginal === currentQuestion.answer);
+            }
+
+            Array.from(optionsContainer.children).forEach(btn => {
+                btn.disabled = true; btn.classList.add('disabled');
+            });
+
+            let feedbackHTML = '';
+            if (isCorrect) {
+                score++;
+                clickedButton.classList.add('selected-correct');
+                feedbackHTML = `<p class="font-bold text-emerald-600">正解！</p>`;
+                feedbackArea.classList.add('bg-emerald-50', 'border', 'border-emerald-300');
+                sounds.correct.triggerAttackRelease("C5", "0.2s", Tone.now() + 0.1);
+            } else {
+                clickedButton.classList.add('selected-incorrect');
+                sounds.incorrect.triggerAttackRelease("C3", "0.3s", Tone.now() + 0.1);
+                
+                let formattedCorrectAnswerText = "";
+                if (currentQuestion.type === "calculation") {
+                    const correctAnswerOption = currentQuestion.options.find(opt => parseFloat(opt.replace(/[^0-9.-]+/g,"")) === currentQuestion.answer);
+                    formattedCorrectAnswerText = correctAnswerOption || (currentQuestion.answer + (currentQuestion.unit || ""));
+                } else {
+                    formattedCorrectAnswerText = currentQuestion.answer;
+                }
+                
+                feedbackHTML = `<p class="font-bold text-red-600">不正解...</p> 
+                                <p class="text-slate-700">正解は: <span class="font-bold text-sky-600">${formattedCorrectAnswerText}</span> でした。</p>`;
+                feedbackArea.classList.add('bg-red-50', 'border', 'border-red-300');
+
+                Array.from(optionsContainer.children).forEach(btn => {
+                    if (currentQuestion.type === "calculation") {
+                        if (btn.dataset.originalOptionText && parseFloat(btn.dataset.originalOptionText.replace(/[^0-9.-]+/g,"")) === currentQuestion.answer) {
+                             btn.classList.add('correct-answer-highlight');
+                        }
+                    } else {
+                        if (btn.dataset.originalOptionText === currentQuestion.answer) {
+                             btn.classList.add('correct-answer-highlight');
+                        }
+                    }
+                });
+            }
+            
+            feedbackArea.innerHTML = feedbackHTML;
+            nextQuestionButton.classList.remove('hidden');
+
+            let correctAnswerForStorage = currentQuestion.type === "calculation" ? currentQuestion.answer + (currentQuestion.unit || "") : currentQuestion.answer;
+
+            userAnswers.push({
+                questionText: currentQuestion.title + ": " + currentQuestion.text,
+                userAnswer: selectedOptionTextOriginal, 
+                correctAnswerText: correctAnswerForStorage, 
+                isCorrect: isCorrect
+            });
+
+            if (currentQuestionIndex === QUESTIONS_PER_PLAY - 1) {
+                nextQuestionButton.textContent = '結果を見る';
+            } else {
+                nextQuestionButton.textContent = '次の問題へ';
+            }
+        }
+
+        function loadNextQuestion() {
+            Tone.start(); sounds.next.triggerAttackRelease("E4", "8n");
+            currentQuestionIndex++;
+            if (currentQuestionIndex < QUESTIONS_PER_PLAY) loadQuestion();
+            else showResults();
+        }
+
+        function showResults() {
+            Tone.start(); sounds.finish.triggerAttackRelease("G4", "0.5s", Tone.now() + 0.1);
+            gameContent.classList.add('hidden'); questionScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden'); mainTitle.textContent = "結果発表";
+            scoreElement.textContent = score;
+            
+            let message = "";
+            const percentage = (score / QUESTIONS_PER_PLAY) * 100;
+            if (percentage >= 90) message = "素晴らしい！実務マスターですね！🎉";
+            else if (percentage >= 70) message = "優秀です！あと少しで完璧！";
+            else if (percentage >= 50) message = "まずまずの成績です。復習してさらに理解を深めましょう！";
+            else message = "もう少し頑張りましょう！基礎からしっかり復習することをおすすめします。";
+            
+            scoreMessageElement.textContent = message;
+            
+            resultsSummaryElement.innerHTML = '<h3 class="text-xl font-semibold mb-3 text-sky-600">出題された問題の正誤一覧：</h3>';
+            userAnswers.forEach((ans, index) => {
+                const resultItem = document.createElement('div');
+                resultItem.className = `p-3 mb-2 rounded-lg text-sm ${ans.isCorrect ? 'bg-emerald-50 border border-emerald-200' : 'bg-red-50 border border-red-200'}`;
+                resultItem.innerHTML = `
+                    <p class="font-medium text-slate-700">${index + 1}. ${ans.questionText}</p> 
+                    <p class="text-slate-600">あなたの選択: ${ans.userAnswer} - 正解: ${ans.correctAnswerText} 
+                    <span class="${ans.isCorrect ? 'text-emerald-600 font-semibold' : 'text-red-600 font-semibold'}">
+                        ${ans.isCorrect ? '✓ 正解' : '✗ 不正解'}
+                    </span></p>`;
+                resultsSummaryElement.appendChild(resultItem);
+            });
+        }
+
+        // --- 電卓ロジック ---
+        calculatorButtons.forEach(button => {
+            button.addEventListener('click', (event) => {
+                Tone.start(); sounds.click.triggerAttackRelease("C5", "8n");
+                const { target } = event;
+                const { action, number, operator: opAttribute } = target.dataset; 
+                if (number) inputDigit(number);
+                else if (opAttribute) handleOperator(opAttribute, target); 
+                else if (action === 'decimal') inputDecimal();
+                else if (action === 'clear') resetCalculator();
+                else if (action === 'calculate') handleOperator('=', target); 
+                else if (action === 'delete') deleteLastDigit();
+                updateCalculatorDisplay(); 
+            });
+        });
+
+        function formatNumberForDisplay(numStr) {
+            if (numStr === "エラー" || numStr === null || numStr === undefined) return "エラー";
+            let [integerPart, decimalPart] = String(numStr).split('.');
+            integerPart = integerPart.replace(/,/g, ''); 
+            let sign = '';
+            if (integerPart.startsWith('-')) { sign = '-'; integerPart = integerPart.substring(1); }
+            if (integerPart === "") { if (sign === '-' && !decimalPart) return "-"; if (sign === '' && !decimalPart) return "0"; }
+            let formattedInteger = isNaN(parseFloat(integerPart)) ? "エラー" : parseFloat(integerPart).toLocaleString('ja-JP');
+            return decimalPart !== undefined ? `${sign}${formattedInteger}.${decimalPart}` : `${sign}${formattedInteger}`;
+        }
+
+        function updateCalculatorDisplay() {
+            const { firstOperand, operator, displayValue, waitingForSecondOperand } = calculatorState;
+            let fullExpression = (operator && firstOperand !== null) ? 
+                (waitingForSecondOperand ? `${formatNumberForDisplay(String(firstOperand))} ${operator} ` : `${formatNumberForDisplay(String(firstOperand))} ${operator} ${formatNumberForDisplay(displayValue)}`) 
+                : formatNumberForDisplay(displayValue);
+            calculatorDisplay.value = fullExpression;
+        }
+
+        function inputDigit(digit) {
+            if (calculatorState.waitingForSecondOperand) {
+                calculatorState.displayValue = digit; calculatorState.waitingForSecondOperand = false;
+            } else {
+                calculatorState.displayValue = calculatorState.displayValue === '0' ? digit : calculatorState.displayValue + digit;
+            }
+            if (calculatorState.selectedOperatorElement) calculatorState.selectedOperatorElement.classList.remove('selected-operator');
+        }
+
+        function inputDecimal() {
+            if (calculatorState.waitingForSecondOperand) { calculatorState.displayValue = '0.'; calculatorState.waitingForSecondOperand = false; return; }
+            if (!String(calculatorState.displayValue).includes('.')) calculatorState.displayValue += '.';
+        }
+        
+        function deleteLastDigit() {
+            let { displayValue } = calculatorState;
+            if (displayValue === "エラー") { resetCalculator(); return; }
+            if (!calculatorState.waitingForSecondOperand && String(displayValue).length > 0) {
+                 let currentValStr = String(displayValue).slice(0, -1);
+                 calculatorState.displayValue = (currentValStr === '' || currentValStr === '-') ? '0' : currentValStr;
+            } else if (calculatorState.waitingForSecondOperand && calculatorState.operator) { 
+                 calculatorState.displayValue = String(calculatorState.firstOperand !== null ? calculatorState.firstOperand : '0');
+                 calculatorState.operator = null; calculatorState.waitingForSecondOperand = false;
+                 if (calculatorState.selectedOperatorElement) calculatorState.selectedOperatorElement.classList.remove('selected-operator');
+            }
+        }
+
+        function handleOperator(nextOperator, targetButton) {
+            const { firstOperand, selectedOperatorElement } = calculatorState; 
+            let currentDisplayValue = calculatorDisplay.value;
+            let inputValue = parseFloat(String(calculatorState.displayValue).replace(/,/g, '')); 
+            
+            if (isNaN(inputValue) && String(calculatorState.displayValue) !== "エラー") { calculatorState.displayValue = "エラー"; return; }
+            if (selectedOperatorElement) selectedOperatorElement.classList.remove('selected-operator');
+            if (nextOperator !== '=' && targetButton && targetButton.classList.contains('operator-btn')) {
+                targetButton.classList.add('selected-operator'); calculatorState.selectedOperatorElement = targetButton;
+            } else { calculatorState.selectedOperatorElement = null; }
+            
+            if (String(calculatorState.displayValue) === "エラー" && nextOperator !== 'clear') {
+                if (nextOperator === '=') return;
+                resetCalculator(); calculatorState.firstOperand = 0; calculatorState.operator = nextOperator; calculatorState.waitingForSecondOperand = true; return;
+            }
+
+            if (calculatorState.operator && calculatorState.waitingForSecondOperand && nextOperator !== '=') { calculatorState.operator = nextOperator; return; }
+            if (calculatorState.firstOperand === null) { calculatorState.firstOperand = inputValue; } 
+            else if (calculatorState.operator) {
+                const result = performCalculationInternal(calculatorState.firstOperand, inputValue, calculatorState.operator);
+                if (isNaN(result)) { calculatorState.displayValue = "エラー"; calculatorState.firstOperand = null; calculatorState.operator = null; calculatorState.waitingForSecondOperand = false; return; }
+                calculatorState.displayValue = String(Math.round(result * 100000) / 100000);
+                calculatorState.firstOperand = parseFloat(calculatorState.displayValue);
+            } else { calculatorState.firstOperand = inputValue; }
+
+            calculatorState.operator = nextOperator === '=' ? null : nextOperator;
+            calculatorState.waitingForSecondOperand = nextOperator !== '=';
+        }
+
+        function performCalculationInternal(firstNum, secondNum, op) {
+            if (isNaN(firstNum) || isNaN(secondNum)) return NaN; 
+            if (op === '+') return firstNum + secondNum; if (op === '-') return firstNum - secondNum;
+            if (op === '*') return firstNum * secondNum; if (op === '/') return secondNum === 0 ? NaN : firstNum / secondNum;
+            return secondNum; 
+        }
+
+        function resetCalculator() {
+            calculatorState.displayValue = '0'; calculatorState.firstOperand = null; calculatorState.waitingForSecondOperand = false; calculatorState.operator = null;
+            if (calculatorState.selectedOperatorElement) calculatorState.selectedOperatorElement.classList.remove('selected-operator');
+            if(calculatorDisplay) calculatorDisplay.value = '0'; 
+        }
+    </script>
+</body>
+</html>
